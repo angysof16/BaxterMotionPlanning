@@ -1,0 +1,21 @@
+vision_node:
+  ros__parameters:
+    image_topic: /baxter/right_hand_camera/image_raw
+    camera_frame: right_hand_camera
+    target_frame: world
+    table_z: 0.0          # PENDIENTE medir
+    object_height: 0.04
+    # PLACEHOLDER hasta calibrar la camara. Resolucion 640x400. K y D en decimales
+    K: [410.0, 0.0, 320.0, 0.0, 410.0, 200.0, 0.0, 0.0, 1.0]
+    D: [0.0, 0.0, 0.0, 0.0, 0.0]
+    min_area: 400.0
+    roi: [0, 0, 0, 0]     # [x, y, w, h] usar para tapar los dedos del gripper si salen
+    colors: [red, green, blue, yellow]
+    target_color: red
+    target_shape: ''
+    min_hits: 3
+    hsv:
+      red:    {lower: [0, 120, 70],  upper: [10, 255, 255], lower2: [170, 120, 70], upper2: [180, 255, 255]}
+      green:  {lower: [40, 80, 60],  upper: [85, 255, 255]}
+      blue:   {lower: [100, 120, 60], upper: [130, 255, 255]}
+      yellow: {lower: [20, 100, 100], upper: [35, 255, 255]}

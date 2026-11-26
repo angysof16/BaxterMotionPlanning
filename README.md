@@ -105,6 +105,8 @@ baxter/src/
   - `ros-jazzy-moveit-ros-control-interface`
   - `ros-jazzy-moveit-planners-ompl`
   - `ros-jazzy-moveit-simple-controller-manager`
+  - `ros-jazzy-vision-msgs`
+  - `ros-jazzy-tf2-ros-py`
 
 ### Phase 2 - Physical robot
 
