@@ -7,7 +7,7 @@ Salida    /vision/detections    vision_msgs/Detection3DArray  (todos los objetos
           /vision/target_pose   geometry_msgs/PoseStamped     (el objetivo elegido, en target_frame)
           /vision/debug_image   sensor_msgs/Image             (overlay para rqt_image_view)
 
-La posicion sale de intersectar el rayo de cada pixel con el plano de la mesa. Por eso solo funca para objetos apoyados en la mesa, y la camara debe estar quieta al detectar.
+La posicion sale de intersectar el rayo de cada pixel con el plano de la mesa. Por eso solo funca para objetos apoyados en la mesa, y la camara debe estar quieta al detectar
 """
 import math
 
