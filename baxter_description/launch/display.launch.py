@@ -11,7 +11,7 @@ ARGUMENTS = [
   DeclareLaunchArgument(
     name="gui",
     default_value="true",
-    choices=["true", "false"],
+    choices=[ "true", "false" ],
     description="Enable joint_state_publisher_gui",
   ),
   DeclareLaunchArgument(
@@ -28,16 +28,16 @@ ARGUMENTS = [
   DeclareLaunchArgument(
     name="rviz_config",
     default_value=PathJoinSubstitution(
-      [get_package_share_directory( "baxter_description" ), "rviz", "display.rviz"]
+      [ get_package_share_directory( "baxter_description" ), "rviz", "display.rviz" ]
     ),
     description="Path to RViz config file",
   ),
 ]
 
-def generate_launch_description():
+def generate_launch_description( ):
   # Process the URDF/Xacro file
   robot_description = ParameterValue(
-    Command(["xacro ", LaunchConfiguration( "model" )]),
+    Command( [ "xacro ", LaunchConfiguration( "model" ) ] ),
     value_type=str
   )
 
@@ -47,7 +47,7 @@ def generate_launch_description():
     executable="robot_state_publisher",
     name="robot_state_publisher",
     output="screen",
-    parameters=[{"robot_description": robot_description}],
+    parameters=[ { "robot_description": robot_description } ],
   )
 
   # Joint State Publisher GUI
@@ -55,7 +55,7 @@ def generate_launch_description():
     package="joint_state_publisher_gui",
     executable="joint_state_publisher_gui",
     name="joint_state_publisher_gui",
-    condition=IfCondition(LaunchConfiguration( "gui" )),
+    condition=IfCondition( LaunchConfiguration( "gui" ) ),
   )
 
   # Joint State Publisher
@@ -63,7 +63,7 @@ def generate_launch_description():
     package="joint_state_publisher",
     executable="joint_state_publisher",
     name="joint_state_publisher",
-    condition=UnlessCondition(LaunchConfiguration( "gui" )),
+    condition=UnlessCondition( LaunchConfiguration( "gui" ) ),
   )
 
   # RViz2
@@ -72,7 +72,7 @@ def generate_launch_description():
     executable="rviz2",
     name="rviz2",
     output="screen",
-    arguments=["-d", LaunchConfiguration( "rviz_config" )],
+    arguments=[ "-d", LaunchConfiguration( "rviz_config" ) ],
   )
 
   ld = LaunchDescription( ARGUMENTS )

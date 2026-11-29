@@ -266,5 +266,20 @@
       l_finger_tip="paddle_tip" l_finger_grasp="inner"
       r_finger="extended_narrow" r_finger_slot="2"
       r_finger_tip="basic_hard_tip" r_finger_grasp="inner" />
+
+    <!-- nuevos -->
+    <link name="right_hand_camera">
+      <inertial>
+        <origin rpy="0 0 0" xyz="0 0 0" />
+        <mass value="0.0001" />
+        <inertia ixx="1e-08" ixy="0" ixz="0" iyy="1e-08" iyz="0" izz="1e-08" />
+      </inertial>
+    </link>
+
+    <joint name="right_hand_camera_joint" type="fixed">
+      <parent link="right_hand" />
+      <child link="right_hand_camera" />
+      <origin rpy="0 0 -1.57079633" xyz="0.03825 0.012 0.015355" />
+    </joint>
   </xacro:macro>
 </robot>

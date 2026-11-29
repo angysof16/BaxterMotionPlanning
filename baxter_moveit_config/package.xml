@@ -4,7 +4,7 @@
   <name>baxter_moveit_config</name>
   <version>0.0.1</version>
   <description>MoveIt2 configuration for Baxter robot (ROS2 Jazzy + Gazebo Harmonic)</description>
-  <maintainer email="sofiguerraj@gmail.com">angysof16</maintainer>
+  <maintainer email="sofiaguerraj@javeriana.edu.co">Sofia Guerra Jiménez</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

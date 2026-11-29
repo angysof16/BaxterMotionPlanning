@@ -3,7 +3,7 @@
   <name>baxter_description</name>
   <version>0.0.1</version>
   <description>Baxter robot description for RViz2 visualization</description>
-  <maintainer email="sofiguerraj@gmail.com">Sofia Guerra</maintainer>
+  <maintainer email="sofiaguerraj@javeriana.edu.co">Sofia Guerra Jiménez</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>xacro</depend>

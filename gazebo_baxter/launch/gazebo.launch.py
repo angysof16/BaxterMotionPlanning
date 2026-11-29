@@ -203,7 +203,7 @@ def generate_launch_description():
 
   # ROS2 CONTROL - CONTROLLER SPAWNERS
   
-  # Joint State Broadcaster - spawns immediately after robot
+  # Joint State Broadcaster - spawns AFTER robot
   joint_state_broadcaster_spawner = Node(
     package="controller_manager",
     executable="spawner",
@@ -211,7 +211,7 @@ def generate_launch_description():
     output="screen",
   )
 
-  # Spawn Joint State Broadcaster after robot is spawned
+  # Spawn Joint State Broadcaster AFTER robot is spawned
   ld.add_action(
     RegisterEventHandler(
       event_handler=OnProcessExit(

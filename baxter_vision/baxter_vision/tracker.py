@@ -12,8 +12,10 @@ class Track:
   id: int
   label: str
   pos: np.ndarray
-  period: float       # periodo de simetria del yaw (None = sin yaw)
-  zyaw: complex       # yaw promediado como numero complejo (evita saltos en el wrap)
+  # periodo de simetria del yaw (None = sin yaw)
+  period: float
+  # yaw promediado como numero complejo (evita saltos en el wrap)
+  zyaw: complex
   hits: int
   last_seen: float
   extra: dict = field( default_factory=dict )
@@ -22,6 +24,7 @@ class Track:
   def yaw( self ):
     if self.period is None:
       return 0.0
+    # end if
     return cmath.phase( self.zyaw ) * self.period / ( 2.0 * math.pi )
   # end def
 # end class
@@ -44,7 +47,7 @@ class ObjectTracker:
       for t in self._tracks:
         if t.label != label or t.id in used:
           continue
-        d = float( np.linalg.norm( t.pos[:2] - pos[:2] ) )
+        d = float( np.linalg.norm( t.pos[ :2 ] - pos[ :2 ] ) )
         if d < best_d:
           best, best_d = t, d
       # end for
@@ -62,7 +65,7 @@ class ObjectTracker:
       best.extra = extra
       used.add( best.id )
     # end for
-    self._tracks = [t for t in self._tracks if now - t.last_seen <= self.timeout]
-    return [t for t in self._tracks if t.hits >= self.min_hits]
+    self._tracks = [ t for t in self._tracks if now - t.last_seen <= self.timeout]
+    return [ t for t in self._tracks if t.hits >= self.min_hits]
   # end def
 # end class

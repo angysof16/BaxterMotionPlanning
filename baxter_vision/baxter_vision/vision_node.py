@@ -3,6 +3,7 @@
 
 Entrada   /baxter/right_hand_camera/image_raw  (lo publica baxter_bridge)
           TF  camera_frame -> target_frame      (robot_state_publisher + URDF)
+
 Salida    /vision/detections    vision_msgs/Detection3DArray  (todos los objetos confirmados)
           /vision/target_pose   geometry_msgs/PoseStamped     (el objetivo elegido, en target_frame)
           /vision/debug_image   sensor_msgs/Image             (overlay para rqt_image_view)
@@ -21,6 +22,7 @@ from rclpy.time import Time
 from sensor_msgs.msg import Image
 from tf2_ros import Buffer, TransformException, TransformListener
 from vision_msgs.msg import (Detection3D, Detection3DArray, ObjectHypothesis, ObjectHypothesisWithPose)
+from rclpy.exceptions import ParameterUninitializedException
 
 from .detector import ColorRange, detect, draw_debug
 from .geometry import (CameraModel, box_size_on_plane, pixel_to_plane, pose_to_matrix, symmetry_period, wrap_yaw, yaw_on_plane)
@@ -29,19 +31,19 @@ from .tracker import ObjectTracker
 
 class VisionNode( Node ):
   def __init__( self ):
-    super().__init__( 'vision_node' )
+    super( ).__init__( 'vision_node' )
     d = self.declare_parameter
     d( 'image_topic', '/baxter/right_hand_camera/image_raw' )
     d( 'camera_frame', 'right_hand_camera' )
     d( 'target_frame', 'world' )
-    d( 'table_z', 0.0 )            # z de la superficie de la mesa en target_frame (m)
-    d( 'object_height', 0.04 )     # alto de los objetos (m); se usa el punto medio
-    d( 'K', [410.0, 0.0, 320.0, 0.0, 410.0, 200.0, 0.0, 0.0, 1.0] )
-    d( 'D', [0.0, 0.0, 0.0, 0.0, 0.0] )
+    d( 'table_z', 0.636 )            # z de la superficie de la mesa en target_frame (m)
+    d( 'object_height', 0.065 )     # alto de los objetos (m); se usa el punto medio
+    d( 'K', [ 406.314, 0.0, 312.41, 0.0, 406.314, 172.97, 0.0, 0.0, 1.0 ] )
+    d( 'D', [ 0.0165150874661, -0.0497674772114, 8.60160636983e-05, -0.000127671838404, 0.0122420877965 ] )
     d( 'min_area', 400.0 )
     d( 'max_area', 40000.0 )
-    d( 'roi', [0, 0, 0, 0] )       # x, y, w, h. 0 = imagen completa
-    d( 'colors', ['red', 'green', 'blue', 'yellow'] )
+    d( 'roi', [ 0, 0, 0, 0 ] )       # x, y, w, h. 0 = imagen completa
+    d( 'colors', [ 'red', 'green', 'blue', 'yellow' ] )
     d( 'target_color', '' )        # '' = cualquiera
     d( 'target_shape', '' )
     d( 'min_hits', 3 )
@@ -68,25 +70,28 @@ class VisionNode( Node ):
     self.debug_pub = self.create_publisher( Image, '/vision/debug_image', 1 )
     self.create_subscription( Image, p( 'image_topic' ), self.on_image, qos_profile_sensor_data )
     self.get_logger( ).info(
-      f'vision_node listo. colores={list(self.colors)} plano z={self.plane_z:.3f} m '
-      f'({self.camera_frame} -> {self.target_frame})')
+      f'vision_node listo. colores={ list( self.colors ) } plano z={ self.plane_z:.3f } m '
+      f'({ self.camera_frame } -> { self.target_frame })' )
   # end def
 
   def _load_colors( self, names ):
     """Lee hsv.<color>.{lower,upper,lower2,upper2} de los parametros."""
-    colors = {}
+    colors = { }
     for name in names:
-      vals = {}
+      vals = { }
       for key in ( 'lower', 'upper', 'lower2', 'upper2' ):
-        full = f'hsv.{name}.{key}'
+        full = f'hsv.{ name }.{ key }'
         self.declare_parameter( full, Parameter.Type.INTEGER_ARRAY )
-        v = self.get_parameter( full ).value
-        vals[key] = tuple( int( x ) for x in v ) if v else None
+        try:
+          v = self.get_parameter( full ).value
+        except ParameterUninitializedException:
+          v = None
+        vals[ key ] = tuple( int( x ) for x in v ) if v else None
       # end for
-      if vals['lower'] is None or vals['upper'] is None:
-        self.get_logger( ).warn( f'Color {name} sin hsv.{name}.lower/upper, lo ignoro' )
+      if vals[ 'lower' ] is None or vals[ 'upper' ] is None:
+        self.get_logger( ).warn( f'Color { name } sin hsv.{ name }.lower/upper, lo ignoro' )
         continue
-      colors[name] = ColorRange(vals['lower'], vals['upper'], vals['lower2'], vals['upper2'])
+      colors[ name ] = ColorRange( vals[ 'lower' ], vals[ 'upper' ], vals[ 'lower2' ], vals[ 'upper2' ] )
     # end for
     return colors
   # end def
@@ -95,10 +100,10 @@ class VisionNode( Node ):
     try:
       tf = self.tf_buffer.lookup_transform( self.target_frame, self.camera_frame, Time( ) )
     except TransformException as exc:
-      self.get_logger( ).warn( f'Sin TF {self.target_frame} <- {self.camera_frame}: {exc}', throttle_duration_sec=2.0 )
+      self.get_logger( ).warn( f'Sin TF { self.target_frame } <- { self.camera_frame }: { exc }', throttle_duration_sec=2.0 )
       return None
     t, q = tf.transform.translation, tf.transform.rotation
-    return pose_to_matrix((t.x, t.y, t.z), (q.x, q.y, q.z, q.w))
+    return pose_to_matrix( ( t.x, t.y, t.z ), ( q.x, q.y, q.z, q.w ) )
   # end def
 
   @staticmethod
@@ -106,10 +111,10 @@ class VisionNode( Node ):
     raw = np.frombuffer( msg.data, np.uint8 )
     if msg.encoding in ( 'bgr8', 'rgb8' ):
       img = raw.reshape( msg.height, msg.width, 3 )
-      return img if msg.encoding == 'bgr8' else img[:, :, ::-1].copy( )
+      return img if msg.encoding == 'bgr8' else img[ :, :, ::-1 ].copy( )
     if msg.encoding in ( 'bgra8', 'rgba8' ):
-      img = raw.reshape( msg.height, msg.width, 4 )[:, :, :3]
-      return img.copy( ) if msg.encoding == 'bgra8' else img[:, :, ::-1].copy( )
+      img = raw.reshape( msg.height, msg.width, 4 )[ :, :, :3 ]
+      return img.copy( ) if msg.encoding == 'bgra8' else img[ :, :, ::-1 ].copy( )
     return None
   # end def
 
@@ -117,8 +122,8 @@ class VisionNode( Node ):
   def _bgr_to_msg( bgr, header ):
     out = Image( )
     out.header = header
-    out.height, out.width = bgr.shape[:2]
-    out.encoding, out.is_bigendian, out.step = 'bgr8', 0, bgr.shape[1] * 3
+    out.height, out.width = bgr.shape[ :2 ]
+    out.encoding, out.is_bigendian, out.step = 'bgr8', 0, bgr.shape[ 1 ] * 3
     out.data = bgr.tobytes( )
     return out
   # end def
@@ -138,9 +143,9 @@ class VisionNode( Node ):
       yaw = yaw_on_plane( self.cam, T, det.center, det.axis_angle, self.plane_z ) or 0.0
       yaw = wrap_yaw( yaw, det.shape )
       size = box_size_on_plane( self.cam, T, det.box, self.plane_z ) or ( 0.0, 0.0 )
-      meas.append( ( f'{det.color}_{det.shape}', pos, yaw, symmetry_period( det.shape ), {'size': size} ) )
+      meas.append( ( f'{det.color}_{det.shape}', pos, yaw, symmetry_period( det.shape ), { 'size': size } ) )
       kept.append( det )
-      labels.append( f'( {pos[0]:.2f},{pos[1]:.2f} )' )
+      labels.append( f'( { pos[ 0 ]:.2f },{ pos[ 1 ]:.2f } )' )
     # end for
 
     now = self.get_clock( ).now( ).nanoseconds * 1e-9
@@ -168,7 +173,7 @@ class VisionNode( Node ):
       hyp = ObjectHypothesisWithPose( )
       hyp.hypothesis = ObjectHypothesis( class_id=t.label, score=min( 1.0, t.hits / 10.0 ) )
       hyp.pose = PoseWithCovariance( pose=self._pose( t ) )
-      det.results = [hyp]
+      det.results = [ hyp ]
       det.bbox.center = self._pose( t )
       length, short = t.extra.get( 'size', ( 0.0, 0.0 ) )
       det.bbox.size = Vector3( x=float( length ), y=float( short ), z=self.object_height )
@@ -176,11 +181,11 @@ class VisionNode( Node ):
     # end for
     self.det_pub.publish( arr )
 
-    wanted = [t for t in tracks
+    wanted = [ t for t in tracks
               if (not self.target_color or t.label.startswith( self.target_color + '_' ) )
-              and (not self.target_shape or t.label.endswith( '_' + self.target_shape ) )]
+              and (not self.target_shape or t.label.endswith( '_' + self.target_shape ) ) ]
     if wanted:
-      best = min( wanted, key=lambda t: float( np.linalg.norm( t.pos[:2] - cam_origin[:2] ) ) ) 
+      best = min( wanted, key=lambda t: float( np.linalg.norm( t.pos[ :2 ] - cam_origin[ :2 ] ) ) )
       out = PoseStamped( )
       out.header = arr.header
       out.pose = self._pose( best )

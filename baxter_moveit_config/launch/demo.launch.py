@@ -29,10 +29,10 @@ def load_yaml( package_name, file_path ):
   pkg = get_package_share_directory( package_name )
   abs_path = os.path.join( pkg, file_path )
   with open( abs_path, "r" ) as f:
-    return yaml.safe_load(f)
+    return yaml.safe_load( f )
 # end def
 
-def get_robot_description():
+def get_robot_description( ):
   pkg_gazebo = get_package_share_directory( "gazebo_baxter" )
   pkg_urdf = get_package_share_directory( "baxter_description" )
   urdf_path = os.path.join( pkg_gazebo, "urdf", "baxter_gazebo.urdf.xacro" )
@@ -54,22 +54,22 @@ def generate_launch_description():
     ),
     launch_arguments={"use_sim_time": LaunchConfiguration( "use_sim_time" )}.items(),
   )
-  ld.add_action(gazebo_launch)
+  ld.add_action( gazebo_launch )
 
   # turns URDF/xacro to string. NOdes receive that string as a parameter 
-  robot_description = {"robot_description": get_robot_description()}
+  robot_description = { "robot_description": get_robot_description( ) }
 
   # SRDF complements URDF (MoveIt needs both)
   # defines planning groups, named poses, and which collision pairs to ignore 
   robot_description_semantic = {
     "robot_description_semantic": open(
       os.path.join( pkg_moveit, "config", "baxter.srdf" )
-    ).read()
+    ).read( )
   }
 
   # MoveIt looks for IK solvers in robot_description_kinematics
   kinematics_yaml = {
-    "robot_description_kinematics": load_yaml("baxter_moveit_config", "config/kinematics.yaml")
+    "robot_description_kinematics": load_yaml( "baxter_moveit_config", "config/kinematics.yaml" )
   }
   ompl_planning_yaml = load_yaml( "baxter_moveit_config", "config/ompl_planning.yaml" )
   joint_limits_yaml = load_yaml( "baxter_moveit_config", "config/joint_limits.yaml" )
@@ -78,7 +78,7 @@ def generate_launch_description():
 
   # Tells MoveIt which planning pipelines to load
   planning_pipelines = {
-    "planning_pipelines": ["ompl"],
+    "planning_pipelines": [ "ompl" ],
     "default_planning_pipeline": "ompl",
     "ompl": ompl_planning_yaml,
   }
@@ -99,7 +99,7 @@ def generate_launch_description():
     joint_limits_yaml,
     pilz_cartesian_limits_yaml,
     moveit_controllers_yaml,
-    {"use_sim_time": LaunchConfiguration("use_sim_time")},
+    { "use_sim_time": LaunchConfiguration( "use_sim_time" ) },
   ]
 
   # MOVE GROUP - central MoveIt node
@@ -110,7 +110,7 @@ def generate_launch_description():
     output = "screen",
     parameters = move_group_params,
   )
-  ld.add_action(TimerAction(period=5.0, actions=[move_group_node]))
+  ld.add_action( TimerAction( period=5.0, actions=[ move_group_node ] ) )
 
   # RVIZ
   rviz_config = os.path.join( pkg_moveit, "rviz", "moveit.rviz" )
@@ -127,11 +127,11 @@ def generate_launch_description():
       kinematics_yaml,
       planning_pipelines,
       joint_limits_yaml,
-      {"use_sim_time": LaunchConfiguration( "use_sim_time" )},
+      { "use_sim_time": LaunchConfiguration( "use_sim_time" ) },
     ],
-    condition=IfCondition(LaunchConfiguration( "use_rviz" )),
+    condition=IfCondition( LaunchConfiguration( "use_rviz" ) ),
   )
-  ld.add_action(TimerAction(period=6.0, actions=[rviz_node]))
+  ld.add_action( TimerAction( period=6.0, actions=[ rviz_node ] ) )
 
   # CUSTOM ACTION INTERFACE (server)
   # starts after 10 seconds, when move_group is ready
@@ -141,10 +141,10 @@ def generate_launch_description():
     name='move_arm_server',
     output='screen',
     parameters=[
-      {"use_sim_time": LaunchConfiguration( "use_sim_time" )},
+      { "use_sim_time": LaunchConfiguration( "use_sim_time" ) },
     ],
   )
-  ld.add_action( TimerAction( period=10.0, actions=[move_arm_server] ) )
+  ld.add_action( TimerAction( period=10.0, actions=[ move_arm_server ] ) )
 
   return ld
 # end def
